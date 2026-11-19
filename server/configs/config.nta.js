@@ -1,3 +1,5 @@
+import { fareProductIds, fareMapping } from './nta-fare-products.js';
+
 const CONFIG = 'nta';
 const APP_TITLE = 'National Journey Planner';
 const APP_TITLE_GA = 'Pleanálaí Turais Náisiúnta';
@@ -38,6 +40,20 @@ export default {
   // per-language override for the visible heading and page title
   titles: { en: APP_TITLE, ga: APP_TITLE_GA },
 
+  // Fares: OTP returns GTFS Fares V2 products for Irish Rail legs (feed id 1). It returns one per
+  // rider category and fare medium for the same ticket; utils/client/fareUtils.js shows the default
+  // rider category (adult) and the first medium listed here that exists for the leg.
+  feedIds: ['1'],
+  showTicketInformation: true,
+  showTicketPrice: true,
+  fareMediaPreference: ['1:tfi_leap_card', '1:paper'],
+  availableTickets: {
+    1: Object.fromEntries(
+      fareProductIds.map(id => [`1:${id}`, { price: 0, zones: [] }]),
+    ),
+  },
+  fareMapping,
+
   URL: {
     OTP: OTP_URL,
 
@@ -72,7 +88,7 @@ export default {
   // default sprite with six symbols swapped, see static/assets/svg-sprite.nta.svg.
   sprites: 'assets/svg-sprite.nta.svg',
 
-  // Placeholder logo: a plain leaf-shaped green tile with no text or artwork,
+  // Placeholder logo: a plain square green tile with no text or artwork,
   // so the official logo can replace it by swapping this one asset.
   textLogo: true,
   logo: 'nta/logo-placeholder.svg',

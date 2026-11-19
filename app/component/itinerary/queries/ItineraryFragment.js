@@ -147,6 +147,12 @@ export const ItineraryFragment = graphql`
             price {
               amount
             }
+            riderCategory {
+              isDefault
+            }
+            medium {
+              id
+            }
           }
         }
       }

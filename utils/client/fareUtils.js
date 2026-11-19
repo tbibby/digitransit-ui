@@ -6,6 +6,26 @@ export function formatFare(fare) {
   return `${fare.price.toFixed(2)} €`.replace('.', ',');
 }
 
+/**
+ * OTP returns one fare product per rider category and fare medium for the same ticket, in no
+ * useful order. Keep only the default rider category (when the product says which it is for) and
+ * put the products in the order of config.fareMediaPreference (a list of fare medium ids, best
+ * first; media not listed go last), so that fareProducts[0] is the one to show.
+ */
+export const preferredFareProducts = (fareProducts, config) => {
+  const rank = fp => {
+    const i = (config.fareMediaPreference || []).indexOf(fp.product.medium?.id);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const forDefaultCategory = fareProducts.filter(
+    fp => !fp.product.riderCategory || fp.product.riderCategory.isDefault,
+  );
+  return forDefaultCategory
+    .map((fp, i) => ({ fp, i }))
+    .sort((a, b) => rank(a.fp) - rank(b.fp) || a.i - b.i)
+    .map(x => x.fp);
+};
+
 export const getFaresFromLegs = (legs, config) => {
   if (
     !Array.isArray(legs) ||
@@ -19,8 +39,9 @@ export const getFaresFromLegs = (legs, config) => {
     .flat();
   const filteredLegs = legs.map(leg => ({
     ...leg,
-    fareProducts: leg.fareProducts.filter(fp =>
-      availableTickets.includes(fp.product.id),
+    fareProducts: preferredFareProducts(
+      leg.fareProducts.filter(fp => availableTickets.includes(fp.product.id)),
+      config,
     ),
   }));
 

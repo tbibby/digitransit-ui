@@ -144,6 +144,11 @@ async function init() {
   const environment = new Environment({
     network,
     store: new Store(new RecordSource()),
+    // GTFS Fares V2 gives every rider category and fare medium of a ticket the same product id.
+    // Relay stores objects by id, so it would merge them into one record (last one wins) and the
+    // adult price would be overwritten by the child price. Products get a path-based id instead.
+    getDataID: (fieldValues, typeName) =>
+      typeName === 'DefaultFareProduct' ? undefined : fieldValues.id,
   });
 
   setRelayEnvironment(environment);

@@ -224,3 +224,62 @@ describe('fareUtils', () => {
     expect(result.filter(fare => fare.isUnknown)).toHaveLength(0);
   });
 });
+
+describe('fareUtils rider category and medium selection', () => {
+  const product = (id, category, isDefault, medium, amount) => ({
+    id: `use-${id}-${category}-${medium}`,
+    product: {
+      id,
+      price: { amount },
+      riderCategory: { isDefault },
+      medium: { id: medium },
+    },
+  });
+  // What OTP returned for Malahide -> Connolly: child first, adult later.
+  const malahide = [
+    product('1:rail_dublin_city_long', 'child', false, '1:paper', 1.0),
+    product('1:dublin_leap_90min', 'child', false, '1:tfi_leap_card', 0.75),
+    product('1:rail_dublin_city_long', 'adult', true, '1:paper', 3.0),
+    product('1:dublin_leap_90min', 'adult', true, '1:tfi_leap_card', 2.3),
+    product('1:dublin_leap_90min', 'student', false, '1:tfi_leap_card', 1.15),
+  ];
+  const config = {
+    showTicketInformation: true,
+    fareMediaPreference: ['1:tfi_leap_card', '1:paper'],
+    fareMapping: id => id,
+    availableTickets: {
+      1: {
+        '1:rail_dublin_city_long': { price: 0, zones: [] },
+        '1:dublin_leap_90min': { price: 0, zones: [] },
+      },
+    },
+  };
+  const leg = fareProducts => ({ fareProducts, route: { agency: {} } });
+
+  it('shows the adult Leap price, not the first product (child paper)', () => {
+    const [fare] = getFaresFromLegs([leg(malahide)], config);
+    expect(fare.price).toBe(2.3);
+    expect(fare.ticketName).toBe('1:dublin_leap_90min');
+  });
+
+  it('falls back to adult paper when the leg has no Leap product', () => {
+    const paperOnly = malahide.filter(fp => fp.product.medium.id === '1:paper');
+    const [fare] = getFaresFromLegs([leg(paperOnly)], config);
+    expect(fare.price).toBe(3.0);
+  });
+
+  it('never shows a non-default rider category', () => {
+    const childOnly = malahide.filter(
+      fp => !fp.product.riderCategory.isDefault,
+    );
+    expect(getFaresFromLegs([leg(childOnly)], config)[0].isUnknown).toBe(true);
+  });
+
+  it('keeps the original order when no medium preference is configured', () => {
+    const [fare] = getFaresFromLegs([leg(malahide)], {
+      ...config,
+      fareMediaPreference: undefined,
+    });
+    expect(fare.price).toBe(3.0);
+  });
+});

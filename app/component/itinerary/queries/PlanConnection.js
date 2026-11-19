@@ -299,6 +299,12 @@ export const planConnection = graphql`
                   price {
                     amount
                   }
+                  riderCategory {
+                    isDefault
+                  }
+                  medium {
+                    id
+                  }
                 }
               }
             }
