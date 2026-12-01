@@ -311,6 +311,7 @@ export default {
       'Sroicheann {arrivalTime} an pointe idirthurais {viaPoint}. {leaveAction}',
     'itinerary-details.walk-leg':
       'Ag {time} siúil {distance} ó {origin} go {to} {destination}. Am measta {duration}',
+    'itinerary-fare-options': 'Gach táille',
     'itinerary-hide-alternative-legs': 'Folaigh na roghanna eile',
     'itinerary-hide-indoor-route': 'Folaigh an bealach laistigh',
     'itinerary-hide-stops': 'Folaigh na stadanna',

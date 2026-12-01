@@ -11,6 +11,65 @@ import {
   formatFare,
 } from '../../../utils/client/fareUtils';
 
+function FareOptions({ options }) {
+  const intl = useIntl();
+  if (!options || options.length === 0) {
+    return null;
+  }
+  const media = [];
+  options.forEach(o =>
+    o.prices.forEach(p => {
+      if (!media.some(m => m.id === p.mediumId)) {
+        media.push({ id: p.mediumId, name: p.mediumName });
+      }
+    }),
+  );
+  return (
+    <details className="fare-options">
+      <summary>
+        {intl.formatMessage({
+          id: 'itinerary-fare-options',
+          defaultMessage: 'All fares',
+        })}
+      </summary>
+      <table>
+        <thead>
+          <tr>
+            <th aria-label="rider category" />
+            {media.map((m, mi) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <th key={`${m.id}-${mi}`}>{m.name}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {options.map((o, oi) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <tr key={`${o.id}-${oi}`}>
+              <th scope="row">{o.name || o.id}</th>
+              {media.map((m, mi) => {
+                const price = o.prices.find(p => p.mediumId === m.id);
+                return (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <td key={`${m.id}-${mi}`}>
+                    {price ? formatFare({ price: price.amount }) : '–'}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+FareOptions.propTypes = {
+  options: PropTypes.arrayOf(PropTypes.shape({})),
+};
+
+FareOptions.defaultProps = { options: [] };
+
 export default function TicketInformation(
   { fares, zones, legs, ticketLink },
   { config },
@@ -90,6 +149,7 @@ export default function TicketInformation(
             )
           )}
         </div>
+        {!fare.isUnknown && <FareOptions options={fare.options} />}
       </div>
     );
   });

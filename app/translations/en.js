@@ -304,6 +304,7 @@ export default {
       '{arrivalTime} arrive to via point {viaPoint}. {leaveAction}',
     'itinerary-details.walk-leg':
       'At {time} walk {distance} from {origin} to {to} {destination}. Estimated time {duration}',
+    'itinerary-fare-options': 'All fares',
     'itinerary-hide-alternative-legs': 'Hide alternatives',
     'itinerary-hide-indoor-route': 'Hide the indoor route',
     'itinerary-hide-stops': 'Hide stops',

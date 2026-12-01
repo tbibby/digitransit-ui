@@ -11,19 +11,69 @@ export function formatFare(fare) {
  * useful order. Keep only the default rider category (when the product says which it is for) and
  * put the products in the order of config.fareMediaPreference (a list of fare medium ids, best
  * first; media not listed go last), so that fareProducts[0] is the one to show.
+ *
+ * Within one medium, a product that covers several legs (a through fare from
+ * fare_leg_join_rules, or a ticket that a transfer rule extends to the next leg) goes first.
+ * OTP marks such a ticket by giving it the same fare product use id on each leg; usesPerId maps
+ * a use id to the number of legs it is on. getFaresFromLegs then shows that ticket once.
  */
-export const preferredFareProducts = (fareProducts, config) => {
+export const preferredFareProducts = (fareProducts, config, usesPerId = {}) => {
   const rank = fp => {
     const i = (config.fareMediaPreference || []).indexOf(fp.product.medium?.id);
     return i === -1 ? Number.MAX_SAFE_INTEGER : i;
   };
+  const legsCovered = fp => usesPerId[fp.id] || 1;
   const forDefaultCategory = fareProducts.filter(
     fp => !fp.product.riderCategory || fp.product.riderCategory.isDefault,
   );
   return forDefaultCategory
     .map((fp, i) => ({ fp, i }))
-    .sort((a, b) => rank(a.fp) - rank(b.fp) || a.i - b.i)
+    .sort(
+      (a, b) =>
+        rank(a.fp) - rank(b.fp) ||
+        legsCovered(b.fp) - legsCovered(a.fp) ||
+        a.i - b.i,
+    )
     .map(x => x.fp);
+};
+
+/**
+ * All prices of one ticket, for the "all fares" disclosure. OTP returns a product per rider
+ * category and fare medium; the ones that are the same ticket share their display name
+ * (config.fareMapping). Returns one entry per rider category (default category first), each with
+ * its prices per fare medium in config.fareMediaPreference order.
+ */
+export const getFareOptions = (allProducts, ticketName, config) => {
+  const rank = fp => {
+    const i = (config.fareMediaPreference || []).indexOf(fp.product.medium?.id);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const categories = new Map();
+  (allProducts || [])
+    .filter(fp => config.fareMapping(fp.product.id) === ticketName)
+    .sort((a, b) => rank(a) - rank(b))
+    .forEach(fp => {
+      const cat = fp.product.riderCategory || {
+        id: 'default',
+        name: null,
+        isDefault: true,
+      };
+      if (!categories.has(cat.id)) {
+        categories.set(cat.id, { ...cat, prices: [] });
+      }
+      const { prices } = categories.get(cat.id);
+      const mediumId = fp.product.medium?.id;
+      if (!prices.some(p => p.mediumId === mediumId)) {
+        prices.push({
+          mediumId,
+          mediumName: fp.product.medium?.name || mediumId,
+          amount: fp.product.price.amount,
+        });
+      }
+    });
+  return [...categories.values()].sort(
+    (a, b) => Number(b.isDefault) - Number(a.isDefault),
+  );
 };
 
 export const getFaresFromLegs = (legs, config) => {
@@ -37,12 +87,21 @@ export const getFaresFromLegs = (legs, config) => {
   const availableTickets = Object.values(config.availableTickets)
     .map(r => Object.keys(r))
     .flat();
-  const filteredLegs = legs.map(leg => ({
+  const availableProducts = legs.map(leg =>
+    leg.fareProducts.filter(fp => availableTickets.includes(fp.product.id)),
+  );
+  const usesPerId = {};
+  availableProducts.flat().forEach(fp => {
+    usesPerId[fp.id] = (usesPerId[fp.id] || 0) + 1;
+  });
+  const filteredLegs = legs.map((leg, i) => ({
     ...leg,
     fareProducts: preferredFareProducts(
-      leg.fareProducts.filter(fp => availableTickets.includes(fp.product.id)),
+      availableProducts[i],
       config,
+      usesPerId,
     ),
+    allFareProducts: availableProducts[i],
   }));
 
   const knownFareLegs = uniqBy(
@@ -53,6 +112,11 @@ export const getFaresFromLegs = (legs, config) => {
     agency: leg.route.agency,
     price: leg.fareProducts[0].product.price.amount,
     ticketName: config.fareMapping(leg.fareProducts[0].product.id),
+    options: getFareOptions(
+      leg.allFareProducts,
+      config.fareMapping(leg.fareProducts[0].product.id),
+      config,
+    ),
   }));
 
   // Legs that have empty fares but still have a route, i.e. transit legs

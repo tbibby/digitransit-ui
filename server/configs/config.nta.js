@@ -40,13 +40,19 @@ export default {
   // per-language override for the visible heading and page title
   titles: { en: APP_TITLE, ga: APP_TITLE_GA },
 
-  // Fares: OTP returns GTFS Fares V2 products for Irish Rail legs (feed id 1). It returns one per
+  // Fares: OTP returns GTFS Fares V2 products for Irish Rail, Luas and city/town bus legs (feed id 1). It returns one per
   // rider category and fare medium for the same ticket; utils/client/fareUtils.js shows the default
   // rider category (adult) and the first medium listed here that exists for the leg.
   feedIds: ['1'],
   showTicketInformation: true,
   showTicketPrice: true,
-  fareMediaPreference: ['1:tfi_leap_card', '1:paper'],
+  fareMediaPreference: [
+    '1:tfi_leap_card',
+    '1:tfi_go',
+    '1:contactless',
+    '1:paper',
+    '1:cash',
+  ],
   availableTickets: {
     1: Object.fromEntries(
       fareProductIds.map(id => [`1:${id}`, { price: 0, zones: [] }]),
